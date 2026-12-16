@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hello Lovault</title>
+<style>
+html,body{margin:0;height:100%;background:#05080b;color:#f1f4f6;font:16px/1.5 -apple-system,Inter,"Segoe UI",sans-serif}
+main{height:100%;display:grid;place-items:center;text-align:center}
+b{display:block;font-size:64px;font-weight:300;color:#2ee6f0}
+button{height:40px;border-radius:999px;border:1px solid #2ee6f0;background:none;color:#e9eef2;font:inherit;padding:0 20px;cursor:pointer}
+</style></head>
+<body><main><div><b id="n">0</b><button id="add">Count</button></div></main>
+<script>
+var n = Number(localStorage.getItem('hello.n') || 0), el = document.getElementById('n');
+el.textContent = n;
+document.getElementById('add').onclick = function () { n++; localStorage.setItem('hello.n', n); el.textContent = n; };
+</script></body></html>

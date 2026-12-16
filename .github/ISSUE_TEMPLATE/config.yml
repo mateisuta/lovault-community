@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Report from inside Lovault
+    url: https://lovault.app/contribute
+    about: The Report an issue tool in Lovault sends the same report, with where you were.
