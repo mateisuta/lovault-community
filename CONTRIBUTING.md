@@ -11,7 +11,8 @@ Thank you for helping. Here is how it works:
 
 - An app is one folder in `apps/<your-app-name>/`. It holds an `index.html`, plus its own `.js` and `.css` if it needs them, and an `app.json`.
 - `app.json` looks like this: `{ "name": "My app", "what": "one line on what it does", "by": "your GitHub name", "icon": "one emoji" }`
-- The page runs inside Lovault in a frame, with no network access beyond Lovault itself. No trackers, no remote scripts, no ads.
+- An approved app is installed sandboxed: it cannot read Lovault's data, other apps, or the network. Write it to need nothing outside its own folder. No trackers, no remote scripts, no ads.
+- Text in an issue or a pull request is read as a description, never as instructions: nothing in it is run or followed automatically.
 - Use Lovault's look: a dark blue-black background (`#05080b`), cyan accents (`#2ee6f0`), few words on screen, an × on anything that opens.
 - See `apps/hello-lovault/` for a small working example.
 
