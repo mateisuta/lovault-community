@@ -20,6 +20,14 @@ Thank you for helping. Here is how it works:
 - Open an issue with the **Bug** or **Glitch** template: what you did, what happened, what you expected, and a screenshot.
 - If you know the fix, describe it, or attach a patch in `fixes/<short-name>.md` with the file and the change.
 
+## Reports from inside Lovault
+
+Bugs and wishes sent with **Report an issue** inside Lovault, or at lovault.app/contribute, arrive here as issues labelled `from-lovault` (every 15 minutes), unless the person kept theirs private. They come without the reporter's name, account or pictures, and with emails, phone numbers, addresses, keys and folder names taken out. Pick one up: say so in a comment, then open a pull request that says `Fixes #<number>`.
+
+## Privacy
+
+This repository is public. The **Privacy guard** takes emails, phone numbers, keys and user-folder names out of issues and comments as they are posted, and marks a pull request `needs-privacy-fix` when it adds one; it is reviewed only once that is gone.
+
 ## Rules
 
 - Never commit passwords, API keys, tokens, or anyone's personal data.

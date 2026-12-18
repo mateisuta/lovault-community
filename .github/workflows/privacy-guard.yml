@@ -1,0 +1,70 @@
+# Keeps personal data out of this public repository (17 Dec 2026, "to not take any personal data from it", Matei).
+# Issues and comments: emails, phone numbers, keys and user-folder names are taken out of the text, and the author is told.
+# Pull requests: added lines with a key, a private key, an email or a user folder get the label needs-privacy-fix and a
+# comment naming the file and line (the value itself is never repeated). The pull request's code is never run or checked out.
+name: Privacy guard
+on:
+  issues:
+    types: [opened, edited]
+  issue_comment:
+    types: [created, edited]
+  pull_request_target:
+    types: [opened, edited, synchronize, reopened]
+permissions:
+  issues: write
+  pull-requests: write
+  contents: read
+jobs:
+  guard:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+      - uses: actions/github-script@v7
+        with:
+          script: |
+            const { scrub, SECRET } = require('./.github/scripts/scrub.js');
+            const NOTE = 'Personal data (an email, a phone number, a key or a folder name) was taken out of this automatically. Please keep it out: this repository is public.';
+            const ev = context.eventName, p = context.payload;
+            if (ev === 'issues') {
+              const b = p.issue.body || '', s = scrub(b), t = scrub(p.issue.title || '');
+              if (s !== b || t !== p.issue.title) {
+                await github.rest.issues.update({ ...context.repo, issue_number: p.issue.number, body: s, title: t });
+                await github.rest.issues.createComment({ ...context.repo, issue_number: p.issue.number, body: NOTE });
+              }
+              return;
+            }
+            if (ev === 'issue_comment') {
+              if (p.comment.user.type === 'Bot') return;
+              const b = p.comment.body || '', s = scrub(b);
+              if (s !== b) {
+                await github.rest.issues.updateComment({ ...context.repo, comment_id: p.comment.id, body: s + '\n\n_' + NOTE + '_' });
+              }
+              return;
+            }
+            // pull request: the description is scrubbed; the added lines are checked
+            const pr = p.pull_request;
+            const pb = pr.body || '', ps = scrub(pb);
+            if (ps !== pb) await github.rest.pulls.update({ ...context.repo, pull_number: pr.number, body: ps });
+            const files = await github.paginate(github.rest.pulls.listFiles, { ...context.repo, pull_number: pr.number, per_page: 100 });
+            const hits = [];
+            for (const f of files) {
+              let line = 0;
+              for (const l of (f.patch || '').split('\n')) {
+                const h = /^@@ -\d+(?:,\d+)? \+(\d+)/.exec(l);
+                if (h) { line = Number(h[1]); continue; }
+                if (l.startsWith('-')) continue;
+                if (l.startsWith('+') && SECRET.test(l.slice(1))) hits.push('`' + f.filename + '` line ' + line);
+                line++;
+              }
+            }
+            const labels = (await github.rest.issues.listLabelsOnIssue({ ...context.repo, issue_number: pr.number })).data.map(x => x.name);
+            if (hits.length) {
+              if (!labels.includes('needs-privacy-fix')) {
+                await github.rest.issues.addLabels({ ...context.repo, issue_number: pr.number, labels: ['needs-privacy-fix'] });
+                await github.rest.issues.createComment({ ...context.repo, issue_number: pr.number, body: 'This pull request adds something that looks like a key, an email or a personal folder name:\n\n- ' + hits.slice(0, 20).join('\n- ') + '\n\nPlease take it out and push again. It cannot be reviewed until then.' });
+              }
+            } else if (labels.includes('needs-privacy-fix')) {
+              await github.rest.issues.removeLabel({ ...context.repo, issue_number: pr.number, name: 'needs-privacy-fix' });
+            }
