@@ -1,0 +1,44 @@
+# Reports sent from inside Lovault become public issues here, so anyone can fix them (17 Dec 2026).
+# "Automate people contributing to lovault w bug fixes and issues / Whenever they have any / And to not take any personal
+#  data from it" (Matei). lovault.app lists them already scrubbed, with no name, account or pictures, and only those the
+# reporter did not keep private (GET /api/web/report/public). Each is scrubbed again here and filed once.
+name: Lovault reports
+on:
+  schedule:
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
+permissions:
+  issues: write
+  contents: read
+concurrency: lovault-reports
+jobs:
+  file:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/github-script@v7
+        with:
+          script: |
+            const { scrub } = require('./.github/scripts/scrub.js');
+            const r = await fetch('https://lovault.app/api/web/report/public', { headers: { 'user-agent': 'lovault-community-workflow' } });
+            if (!r.ok) { core.warning('lovault.app answered ' + r.status); return; }
+            const reports = (await r.json()).reports || [];
+            if (!reports.length) return;
+            const seen = new Set();
+            const issues = await github.paginate(github.rest.issues.listForRepo, { ...context.repo, labels: 'from-lovault', state: 'all', per_page: 100 });
+            for (const i of issues) { const m = /lovault-report:([\w-]+)/.exec(i.body || ''); if (m) seen.add(m[1]); }
+            const LABELS = { Bug: ['bug'], Glitch: ['glitch'], Want: ['enhancement'], Need: ['enhancement'], Build: ['help wanted'], Other: [] };
+            for (const x of reports.reverse()) {
+              if (!/^[\w-]+$/.test(x.id) || seen.has(x.id)) continue;
+              const text = scrub(x.text).trim();
+              if (!text) continue;
+              const first = text.split('\n')[0].slice(0, 80);
+              const body = [text, '',
+                x.where ? '**Where in Lovault:** ' + scrub(x.where) : '',
+                x.build ? '**The reporter would like to build it themselves**' + (x.link ? ': ' + x.link : '') + '.' : '',
+                '', '---',
+                'Sent from inside Lovault and filed here automatically, without the reporter\'s name, account, pictures or personal data. Anyone can pick it up: comment here, then open a pull request.',
+                '', 'Report `lovault-report:' + x.id + '`'].filter((l, n, a) => l !== '' || a[n - 1] !== '').join('\n');
+              await github.rest.issues.create({ ...context.repo, title: '[' + x.kind + '] ' + first, body, labels: ['from-lovault', ...(LABELS[x.kind] || [])] });
+              core.info('filed ' + x.id);
+            }
